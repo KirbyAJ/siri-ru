@@ -17,6 +17,11 @@
 #   make dist-linux    dist/linux-x64/ and dist/linux-arm64/: the Linux binaries, assets/,
 #                      russian.txt and the .sh files (generate, server, benchmark)
 #   make stress-dict   assets/stress-ru.txt (downloads two dictionaries; README.md)
+#   make launchctl-install   the speech server as a launchd agent on the Mac: builds, writes
+#                      ~/Library/LaunchAgents/io.github.kirbyaj.siri-ru.plist for this
+#                      repository's target/release/siri-ru, and starts it at 127.0.0.1:9001
+#                      (LAUNCHD_BIND, LAUNCHD_PORT, LAUNCHD_THREADS change that)
+#   make launchctl-start | stop | restart | status | logs | uninstall   manage that agent
 #   make clean
 #
 # siri-ru is built for macOS arm64, Windows x64 and Linux x64 and arm64.  The cross-builds
@@ -44,9 +49,23 @@ TEXTS := $(wildcard assets/texts/*.txt)
 LINUX_SCRIPTS := assets/linux/server.sh assets/linux/generate.sh assets/linux/benchmark.sh
 # the voice is Apple's and not in the repository; `make voice` puts it here
 NEED_VOICE := @[ -f assets/voice/symmap.json ] || { echo "assets/voice is missing: make voice first (README.md)"; exit 1; }
+# The speech server as a launchd agent (macOS).  The agent runs this repository's own build,
+# target/release/siri-ru, with this repository's assets/, and logs to ~/Library/Logs/siri-ru/.
+# The plist is written by make from these: change them, not the file.
+LAUNCHD_LABEL := io.github.kirbyaj.siri-ru
+LAUNCHD_PLIST := $(HOME)/Library/LaunchAgents/$(LAUNCHD_LABEL).plist
+LAUNCHD_DOMAIN = gui/$(shell id -u)
+LAUNCHD_SERVICE := $(LAUNCHD_DOMAIN)/$(LAUNCHD_LABEL)
+LAUNCHD_LOGDIR := $(HOME)/Library/Logs/siri-ru
+LAUNCHD_BIN ?= $(abspath $(BIN))
+LAUNCHD_ASSETS ?= $(abspath assets)
+LAUNCHD_BIND ?= 127.0.0.1
+LAUNCHD_PORT ?= 9001
+LAUNCHD_THREADS ?=
 
 .PHONY: all build voice test tests samples bench dist dist-macos dist-windows dist-linux dist-linux-x64 \
-	dist-linux-arm64 stress-dict clean
+	dist-linux-arm64 stress-dict launchctl-plist launchctl-install launchctl-uninstall launchctl-start \
+	launchctl-stop launchctl-restart launchctl-status launchctl-logs clean
 
 all: build
 
@@ -131,6 +150,59 @@ dist-linux-arm64:
 
 stress-dict:
 	python3 tools/build-stress-dict.py
+
+
+# The agent's plist.  RunAtLoad and KeepAlive: launchd starts the agent when it is loaded and
+# again whenever it stops; it starts again at every login until it is booted out.  The file is
+# written by one shell (make 3.81, the Mac's, runs every recipe line in a shell of its own and
+# splits a variable's newlines into lines too), hence the one continued line of printfs.
+launchctl-plist:
+	$(NEED_VOICE)
+	mkdir -p $(LAUNCHD_LOGDIR) $(dir $(LAUNCHD_PLIST))
+	@{ printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>'; \
+	printf '%s\n' '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'; \
+	printf '%s\n' '<plist version="1.0">' '<dict>' '  <key>Label</key>' '  <string>$(LAUNCHD_LABEL)</string>'; \
+	printf '%s\n' '  <key>ProgramArguments</key>' '  <array>' '    <string>$(LAUNCHD_BIN)</string>'; \
+	printf '%s\n' '    <string>--bind</string>' '    <string>$(LAUNCHD_BIND)</string>' '    <string>--port</string>' '    <string>$(LAUNCHD_PORT)</string>'; \
+	$(if $(LAUNCHD_THREADS),printf '%s\n' '    <string>--threads</string>' '    <string>$(LAUNCHD_THREADS)</string>';,) \
+	printf '%s\n' '  </array>' '  <key>EnvironmentVariables</key>' '  <dict>' '    <key>SIRI_RU_ASSETS</key>' '    <string>$(LAUNCHD_ASSETS)</string>' '  </dict>'; \
+	printf '%s\n' '  <key>RunAtLoad</key>' '  <true/>' '  <key>KeepAlive</key>' '  <true/>' '  <key>StandardOutPath</key>' '  <string>$(LAUNCHD_LOGDIR)/server.log</string>' '  <key>StandardErrorPath</key>' '  <string>$(LAUNCHD_LOGDIR)/server.err</string>' '</dict>' '</plist>'; \
+	} > $(LAUNCHD_PLIST)
+	plutil -lint $(LAUNCHD_PLIST)
+
+launchctl-install: build launchctl-plist
+	-launchctl bootout $(LAUNCHD_SERVICE) 2>/dev/null
+	launchctl bootstrap $(LAUNCHD_DOMAIN) $(LAUNCHD_PLIST)
+	@echo "Installed $(LAUNCHD_PLIST): $(LAUNCHD_BIN) serves on $(LAUNCHD_BIND):$(LAUNCHD_PORT), and starts again at login.  make launchctl-status"
+
+launchctl-uninstall:
+	-launchctl bootout $(LAUNCHD_SERVICE) 2>/dev/null
+	rm -f $(LAUNCHD_PLIST)
+	@echo "Removed $(LAUNCHD_PLIST); the logs stay in $(LAUNCHD_LOGDIR)"
+
+launchctl-start:
+	@test -f $(LAUNCHD_PLIST) || { echo "$(LAUNCHD_PLIST) does not exist: make launchctl-install first"; exit 1; }
+	$(NEED_VOICE)
+	@launchctl print $(LAUNCHD_SERVICE) >/dev/null 2>&1 && launchctl kickstart $(LAUNCHD_SERVICE) || launchctl bootstrap $(LAUNCHD_DOMAIN) $(LAUNCHD_PLIST)
+	@echo "Started.  make launchctl-status"
+
+launchctl-stop:
+	launchctl bootout $(LAUNCHD_SERVICE)
+	@echo "Stopped for this session.  The plist stays, so the agent starts again at login: make launchctl-uninstall removes it."
+
+launchctl-restart:
+	@launchctl print $(LAUNCHD_SERVICE) >/dev/null 2>&1 || { echo "$(LAUNCHD_LABEL) is not loaded: make launchctl-start"; exit 1; }
+	launchctl kickstart -k $(LAUNCHD_SERVICE)
+	@echo "Restarted.  make launchctl-status"
+
+# what launchd knows about the agent, then whether the server answers; the port is read
+# back from the plist, so a custom LAUNCHD_PORT needs not be repeated here
+launchctl-status:
+	@launchctl print $(LAUNCHD_SERVICE) 2>/dev/null | grep -E "^[[:space:]](state|pid|last exit code) =" || echo "$(LAUNCHD_LABEL): not loaded (make launchctl-start)"
+	@port=$$(plutil -extract ProgramArguments json -o - $(LAUNCHD_PLIST) 2>/dev/null | sed -nE 's/.*"--port", *"([0-9]+)".*/\1/p'); port=$${port:-$(LAUNCHD_PORT)}; printf 'http://127.0.0.1:%s/v1/models -> ' "$$port"; curl -s -m 3 -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:$$port/v1/models" || echo "no answer"
+
+launchctl-logs:
+	@tail -n 50 $(LAUNCHD_LOGDIR)/server.log $(LAUNCHD_LOGDIR)/server.err 2>/dev/null || echo "no logs yet in $(LAUNCHD_LOGDIR)"
 
 clean:
 	$(CARGO) clean

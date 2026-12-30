@@ -288,6 +288,29 @@ A long text starts arriving sooner with `"stream": true`: the first sentence is 
 as it is made instead of after the whole text. The stream is the same audio as the whole file
 for `aac` and `pcm`.
 
+### As a background service on the Mac
+
+`make launchctl-install` makes the server a launchd agent: it builds, writes
+`~/Library/LaunchAgents/io.github.kirbyaj.siri-ru.plist` for this repository's own
+`target/release/siri-ru` (with this repository's `assets/`), and starts it. The agent keeps
+running when the terminal is closed, is started again by launchd whenever it stops, and comes
+up at every login. It listens on `127.0.0.1:9001`; `LAUNCHD_BIND`, `LAUNCHD_PORT` and
+`LAUNCHD_THREADS` change that (`make launchctl-install LAUNCHD_PORT=9002`). The logs are in
+`~/Library/Logs/siri-ru/`.
+
+| command | |
+|---|---|
+| `make launchctl-install` | builds, writes the plist and starts the agent |
+| `make launchctl-status` | launchd's view of it — state, pid — and whether `GET /v1/models` answers |
+| `make launchctl-logs` | the last 50 lines of its logs |
+| `make launchctl-restart` | restarts it: after a rebuild, this puts the new binary to work |
+| `make launchctl-stop` | stops it for this session; the plist stays, so it comes up again at login |
+| `make launchctl-start` | starts it again |
+| `make launchctl-uninstall` | stops it and removes the plist; the logs stay |
+
+The plist is written by `make`; change the server's options through the variables, not the
+file — the next `launchctl-install` writes it anew.
+
 ## Build, test, distribute
 
 | command | |
@@ -304,6 +327,7 @@ for `aac` and `pcm`.
 | `make dist-linux` | both Linux distributions |
 | `make dist` | all of them |
 | `make stress-dict` | rebuilds `assets/stress-ru.txt` from the ruaccent dictionaries |
+| `make launchctl-install` | the server as a launchd agent on the Mac — see [As a background service](#as-a-background-service-on-the-mac) |
 | `make clean` | |
 
 Each distribution folder is complete on its own: the executable next to `assets/`, with the

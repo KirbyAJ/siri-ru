@@ -211,6 +211,29 @@ speech.write_to_file("reply.mp3")
 
 С `"stream": true` длинный текст начинает приходить раньше: первое предложение отправляется, как только готово, а не после всего текста. Поток — то же аудио, что и целый файл, для `aac` и `pcm`.
 
+### Фоновый сервис на Mac
+
+`make launchctl-install` превращает сервер в агент launchd: собирает, пишет
+`~/Library/LaunchAgents/io.github.kirbyaj.siri-ru.plist` для собственного билда этого
+репозитория — `target/release/siri-ru` с `assets/` этого же репозитория — и запускает его.
+Агент продолжает работать после закрытия терминала, перезапускается launchd'ом, если
+остановился, и поднимается при каждом входе в систему. Он слушает `127.0.0.1:9001`; `LAUNCHD_BIND`,
+`LAUNCHD_PORT` и `LAUNCHD_THREADS` это меняют (`make launchctl-install LAUNCHD_PORT=9002`).
+Журналы лежат в `~/Library/Logs/siri-ru/`.
+
+| команда | |
+|---|---|
+| `make launchctl-install` | собирает, пишет plist и запускает агента |
+| `make launchctl-status` | как его видит launchd — состояние, pid — и отвечает ли `GET /v1/models` |
+| `make launchctl-logs` | последние 50 строк журнала |
+| `make launchctl-restart` | перезапускает: после пересборки в дело вступает новый бинарник |
+| `make launchctl-stop` | останавливает до конца сеанса; plist остаётся, так что при входе в систему агент поднимется снова |
+| `make launchctl-start` | запускает снова |
+| `make launchctl-uninstall` | останавливает и удаляет plist; журналы остаются |
+
+Plist пишется командой `make`; меняйте параметры сервера через переменные, а не сам файл —
+следующий `launchctl-install` перепишет его заново.
+
 ## Сборка, тесты, дистрибутивы
 
 | команда | |
@@ -227,6 +250,7 @@ speech.write_to_file("reply.mp3")
 | `make dist-linux` | оба Linux-дистрибутива |
 | `make dist` | все |
 | `make stress-dict` | пересобирает `assets/stress-ru.txt` из словарей ruaccent |
+| `make launchctl-install` | сервер как агент launchd на Mac — см. [«Фоновый сервис на Mac»](#фоновый-сервис-на-mac) |
 | `make clean` | |
 
 Каждая папка дистрибутива самодостаточна: исполняемый файл рядом с `assets/`, со словарём ударений.

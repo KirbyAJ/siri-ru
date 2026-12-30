@@ -45,7 +45,8 @@ the command line, and with `--bind HOST` it is an OpenAI-compatible speech serve
                   apple_says_yo.py
     Makefile      make voice, make, make test, make tests, make bench, make dist-macos,
                   make dist-windows, make dist-linux (x64 and arm64, static, linked with
-                  Zig's musl through cargo-zigbuild)
+                  Zig's musl through cargo-zigbuild), make launchctl-* (the server as a
+                  launchd agent on the Mac: this repository's built binary and assets/)
 
 `tests/rendering.rs` holds the audio against Apple's recording and against itself: the
 length, the pauses, no sample at full scale, the same samples on any number of threads (see
