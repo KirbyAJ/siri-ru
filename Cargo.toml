@@ -1,0 +1,32 @@
+[package]
+name = "siri-ru"
+version = "0.2.0"
+edition = "2021"
+description = "Cross-platform pure-Rust neural TTS engine running Apple Siri FastSpeech2 + WaveRNN voice models with zero Apple API dependencies"
+license = "GPL-3.0"
+
+[lib]
+name = "siri_ru"
+path = "src/lib.rs"
+
+[[bin]]
+name = "siri-ru"
+path = "src/main.rs"
+
+[[bench]]
+name = "synthesis"
+harness = false
+
+[dependencies]
+# Only used by the OpenAI-compatible server (--bind): its compressed response formats
+# and its request parsing.  All three are pure Rust with no C code, so every target -
+# including the Windows and Linux cross-builds - is still a plain `cargo build` (the Linux
+# one through cargo-zigbuild, which only supplies the linker).
+fdk-aac-rs = { version = "0.1", default-features = false, features = ["encoder"] }
+rusty_mp3 = "1"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

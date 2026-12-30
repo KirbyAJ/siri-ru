@@ -1,0 +1,13 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Windows scripts only run reliably with CRLF endings
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Audio is binary: tests/data/original.wav, Apple's recording the tests are held against
+*.wav binary
+
+# The generated stress dictionary (78 MB): exact bytes on every platform, no line-ending
+# conversion, no diffs; GitHub leaves it out of the language statistics
+assets/stress-ru.txt -text -diff linguist-generated=true

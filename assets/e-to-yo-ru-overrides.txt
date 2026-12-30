@@ -1,0 +1,83 @@
+# е said as ё: which words keep their е, and which are said with their ё whatever is
+# written.  From `#` on a line is a comment.  One entry per line, written the way the word
+# is said:
+#
+#   все         written with е: this word form stays as written.  For a word whose readings
+#               differ only in ё (все - всё, осел - осёл, вес - вёз), where the е can be
+#               right; the rule would take the ё-reading, because the stress dictionary has
+#               both spellings with the same stress.
+#   счёт        written with ё: this word form is said with its ё.  For a form the rule
+#               leaves (чёрных: the dictionary stresses its е-form wrongly), or has neither
+#               spelling of.
+#   трёх-       a stem written with ё: every word that begins with it is said with its ё
+#               (трехкомнатный -> трёхкомнатный), also where the dictionary has neither
+#               spelling of.
+#
+# The words an LLM writes with е where ё belongs (надежный, черный, пошел, поет, трех, ее)
+# need no entry: the stress dictionary has the ё-reading of the word (надёжный, пошёл), and
+# the front-end says the word with that ё when the word's own reading agrees with it.  It
+# keeps, without any entry, the е that is unstressed in its own reading (поднесено, села -
+# сёла, текло, узнает) and the word whose readings differ in stress besides (берег - берёг,
+# ведро - вёдро).  What the voice itself does with the words written through е was measured
+# against Apple's own `say` with tools/apple_says_yo.py: it says надёжный for надежный as
+# well, and keeps все, осел and вес with their е.
+#
+# The rule needs the stress dictionary (`stress-ru.txt`); without it only this list
+# decides.
+
+# --- the е stays: both readings are words (все - всё, вес - вёз, сел - сёл, осел - осёл)
+все
+вес
+сел
+осел
+# and ёль is in the dictionary beside ель only as a stray form
+ель
+# the stress overrides read these with the stress of their ё-reading already, so the rule
+# would take the ё as well; but the е can be the reading meant (она села, блеск звезды, мы
+# моем, до лета) - they stay as written, and `+` in the text marks the reading
+села
+звезды
+моем
+лета
+лету
+# the words whose readings differ only in ё, both real (мел - мёл, лет - лёт, смел - смёл,
+# плен - плён, летом - лётом, летнее - лётнее)
+мел
+лет
+летом
+летнее
+смел
+плен
+
+# --- said with the ё: the dictionary stresses the е-form of the word wrongly, so the rule
+# --- leaves it (черных 1, ребенок 2, озера 0, веревка 1 ...); the ё carries the stress
+# --- itself
+чёрная
+чёрного
+чёрной
+чёрных
+жёлто
+жёлты
+гнёзда
+слёзы
+колёса
+вёдра
+вёсла
+бёдра
+брёвна
+пчёлы
+свёкла
+ковёр
+полёт
+полёте
+пойдём
+польём
+ребёнок
+верёвка
+озёра
+четвёртую
+
+# --- said with the ё: stems, for the words neither spelling of which the dictionary has
+# --- (четырехкомнатный: the dictionary has neither it nor четырёхкомнатный)
+трёх-
+четырёх-

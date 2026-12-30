@@ -1,0 +1,10 @@
+Привет, Hello! Меня зовут Siri, я работаю на macOS и говорю по-русски. Thanks, спасибо!
+Наш server работает на Linux, а файлы открываются в Windows 11 на iPhone и iPad.
+Я люблю Apple и язык Rust, а панграмма The quick brown fox jumps over the lazy dog содержит все буквы английского алфавита.
+USB, HDMI и LED — акронимы, их произносят по буквам.
+OpenAI выпустила новую модель: API остался прежним, CPU и GPU стали быстрее, а TTS и AI — лучше.
+Слова python, javascript, bluetooth, smartphone, streaming, github и youtube идут через правила.
+It's fine, don't worry: running, testing, playing и connected тоже.
+WORLD и HELLO пишут капсом, а SQL и HTML произносят по буквам.
+Скорость 3.5 метра в секунду, загрузка CPU 85 процентов, температура плюс 20 градусов.
+В 2024 году вышла версия 2.0, а в 2025 году — версия 3.0.
