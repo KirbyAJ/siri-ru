@@ -295,7 +295,7 @@ spelled («USB» → «ю-эс-би»).  Names Russians have their own word for 
 ## The server's port
 
 `make launchctl-install` (README.md, "As a background service on the Mac") runs the server
-as a launchd agent on 127.0.0.1:9001, and the agent comes up at every login - so on a Mac
+as a launchd agent on 0.0.0.0:9001, and the agent comes up at every login - so on a Mac
 where it is installed, 9001 is taken.  To try the server by hand, bind another port:
 `cargo run --release -- --bind 127.0.0.1 --port 9002` (or `make launchctl-stop` the agent
 first).  `tests/cli.rs` needs no such care: it starts the server on port 0 and reads the

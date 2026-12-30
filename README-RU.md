@@ -217,9 +217,10 @@ speech.write_to_file("reply.mp3")
 `~/Library/LaunchAgents/io.github.kirbyaj.siri-ru.plist` для собственного билда этого
 репозитория — `target/release/siri-ru` с `assets/` этого же репозитория — и запускает его.
 Агент продолжает работать после закрытия терминала, перезапускается launchd'ом, если
-остановился, и поднимается при каждом входе в систему. Он слушает `127.0.0.1:9001`; `LAUNCHD_BIND`,
-`LAUNCHD_PORT` и `LAUNCHD_THREADS` это меняют (`make launchctl-install LAUNCHD_PORT=9002`).
-Журналы лежат в `~/Library/Logs/siri-ru/`.
+остановился, и поднимается при каждом входе в систему. Он слушает `0.0.0.0:9001`: сервер
+доступен любой машине в сети, пароля нет. `LAUNCHD_BIND=127.0.0.1` оставляет его этому Mac;
+`LAUNCHD_PORT` и `LAUNCHD_THREADS` меняют остальное (`make launchctl-install
+LAUNCHD_BIND=127.0.0.1 LAUNCHD_PORT=9002`). Журналы лежат в `~/Library/Logs/siri-ru/`.
 
 | команда | |
 |---|---|

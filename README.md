@@ -294,9 +294,10 @@ for `aac` and `pcm`.
 `~/Library/LaunchAgents/io.github.kirbyaj.siri-ru.plist` for this repository's own
 `target/release/siri-ru` (with this repository's `assets/`), and starts it. The agent keeps
 running when the terminal is closed, is started again by launchd whenever it stops, and comes
-up at every login. It listens on `127.0.0.1:9001`; `LAUNCHD_BIND`, `LAUNCHD_PORT` and
-`LAUNCHD_THREADS` change that (`make launchctl-install LAUNCHD_PORT=9002`). The logs are in
-`~/Library/Logs/siri-ru/`.
+up at every login. It listens on `0.0.0.0:9001`: every machine on the network can reach it,
+and there is no password. `LAUNCHD_BIND=127.0.0.1` keeps it to this Mac; `LAUNCHD_PORT` and
+`LAUNCHD_THREADS` change the rest (`make launchctl-install LAUNCHD_BIND=127.0.0.1
+LAUNCHD_PORT=9002`). The logs are in `~/Library/Logs/siri-ru/`.
 
 | command | |
 |---|---|

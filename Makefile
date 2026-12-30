@@ -19,8 +19,9 @@
 #   make stress-dict   assets/stress-ru.txt (downloads two dictionaries; README.md)
 #   make launchctl-install   the speech server as a launchd agent on the Mac: builds, writes
 #                      ~/Library/LaunchAgents/io.github.kirbyaj.siri-ru.plist for this
-#                      repository's target/release/siri-ru, and starts it at 127.0.0.1:9001
-#                      (LAUNCHD_BIND, LAUNCHD_PORT, LAUNCHD_THREADS change that)
+#                      repository's target/release/siri-ru, and starts it at 0.0.0.0:9001 -
+#                      every machine on the network (LAUNCHD_BIND, LAUNCHD_PORT,
+#                      LAUNCHD_THREADS change that)
 #   make launchctl-start | stop | restart | status | logs | uninstall   manage that agent
 #   make clean
 #
@@ -59,7 +60,7 @@ LAUNCHD_SERVICE := $(LAUNCHD_DOMAIN)/$(LAUNCHD_LABEL)
 LAUNCHD_LOGDIR := $(HOME)/Library/Logs/siri-ru
 LAUNCHD_BIN ?= $(abspath $(BIN))
 LAUNCHD_ASSETS ?= $(abspath assets)
-LAUNCHD_BIND ?= 127.0.0.1
+LAUNCHD_BIND ?= 0.0.0.0
 LAUNCHD_PORT ?= 9001
 LAUNCHD_THREADS ?=
 
@@ -170,8 +171,10 @@ launchctl-plist:
 	} > $(LAUNCHD_PLIST)
 	plutil -lint $(LAUNCHD_PLIST)
 
+# bootout is asynchronous: bootstrap right after it fails while the old instance is still
+# going, so wait until launchd no longer knows the service (up to 5 s) before loading it anew
 launchctl-install: build launchctl-plist
-	-launchctl bootout $(LAUNCHD_SERVICE) 2>/dev/null
+	-launchctl bootout $(LAUNCHD_SERVICE) 2>/dev/null; for i in $$(seq 20); do launchctl print $(LAUNCHD_SERVICE) >/dev/null 2>&1 || break; sleep 0.25; done
 	launchctl bootstrap $(LAUNCHD_DOMAIN) $(LAUNCHD_PLIST)
 	@echo "Installed $(LAUNCHD_PLIST): $(LAUNCHD_BIN) serves on $(LAUNCHD_BIND):$(LAUNCHD_PORT), and starts again at login.  make launchctl-status"
 
