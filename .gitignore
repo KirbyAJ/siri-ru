@@ -17,7 +17,7 @@ target/
 #.idea/
 
 # Siri's voice: Apple's proprietary models, deliberately kept out of this repository.
-# macOS downloads them itself (README.md, "Откуда взять голос"); `make voice` copies them
+# macOS downloads them itself (README.md, "Where to get the voice"); `make voice` copies them
 # here from the system.
 /assets/voice/
 

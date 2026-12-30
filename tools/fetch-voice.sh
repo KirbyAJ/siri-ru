@@ -3,7 +3,7 @@
 #
 # The voice is Apple's and is not part of this repository: this script copies the files the
 # engine reads out of the macOS system assets, where macOS keeps the voice once it has
-# downloaded it (README.md, "Откуда взять голос").  The asset's folder is named by a hash
+# downloaded it (README.md, "Where to get the voice").  The asset's folder is named by a hash
 # that differs between macOS versions, so the voice is looked up by its Info.plist.
 #
 # macOS downloads the voice when Siri speaks Russian (System Settings > Siri > Language), and

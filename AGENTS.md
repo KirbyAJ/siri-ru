@@ -1,6 +1,7 @@
 # siri-ru
 
-Notes for whoever works on the code.  README.md is for users: how to build, speak and serve.
+Notes for whoever works on the code.  README.md is for users, README-RU.md the same in
+Russian: how to build, speak and serve.
 
 Russian text-to-speech in pure Rust: the Siri voice for Russian (Yelena), her FastSpeech2
 acoustic model and Subscale-2 WaveRNN vocoder (`.espresso.net` + `.espresso.weights`), run
@@ -67,8 +68,8 @@ the voice when Siri speaks Russian (System Settings > Siri > Language), and `say
 another voice that only shares the name, and `say -v '?'` lists neither.  Everything here was
 checked against content version 1125 (the script prints the version it copied).  Windows and
 Linux have no system assets: they take the directory copied from a Mac, which
-`SIRI_VOICE_SRC=DIR tools/fetch-voice.sh` assembles from anywhere.  README.md ("Откуда взять
-голос") is the user's side of this.  The files:
+`SIRI_VOICE_SRC=DIR tools/fetch-voice.sh` assembles from anywhere.  README.md, "Where to get
+the voice" (README-RU.md is the same in Russian), is the user's side of this.  The files:
 
 | file | what it is |
 |---|---|

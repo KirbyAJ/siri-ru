@@ -1,60 +1,84 @@
 # siri-ru
 
-**Синтез русской речи голосом Siri от Apple — на macOS arm64, Windows x64 и Linux.**
+**Russian text-to-speech with Apple's Siri voice, on macOS arm64, Windows x64 and Linux.**
 
-siri-ru исполняет русский голос Siri — Елену (Yelena): её акустическую модель FastSpeech2 и вокодер WaveRNN — на чистом Rust, без единого фреймворка Apple. Он говорит из командной строки, а ещё умеет работать сервером речи, который поймут клиенты с API OpenAI.
+По-русски: [README-RU.md](README-RU.md)
 
-```
-./target/release/siri-ru "Привет, мир!"      # пишет result.wav
-```
-
-Для вступления к «Руслану и Людмиле» Пушкина siri-ru и родная для macOS команда `say` дают записи одной длины с точностью до долей процента и с теми же паузами; это проверяет набор тестов (`tests/data/original.wav` — запись Apple).
-
-## Откуда взять голос
-
-Голос — собственность Apple, и в репозитории его нет: здесь только движок. Без голоса он не заговорит, так что это первый шаг.
-
-macOS скачивает голос сама, когда Siri говорит по-русски, и держит его в системных активах:
+siri-ru runs Siri's Russian voice (Yelena) — her FastSpeech2 acoustic model and WaveRNN
+vocoder — in pure Rust, without Apple's frameworks. It speaks from the command line, and it
+can run as a speech server that OpenAI-compatible clients can use.
 
 ```
-/System/Library/AssetsV2/com_apple_MobileAsset_UAF_Siri_TextToSpeech/<назначение>/<хеш>.asset/AssetData/
+./target/release/siri-ru "Привет, мир!"      # writes result.wav
 ```
 
-Каталог актива назван хешем, который отличается на разных версиях macOS, поэтому искать его вручную не нужно: `make voice` находит актив по его `Info.plist` и копирует в `assets/voice/` тринадцать файлов, которые читает движок.
+For the opening of Pushkin's *Ruslan and Lyudmila*, siri-ru and Apple's own `say` produce
+recordings of the same length to within a fraction of a percent, with the same pauses; the
+test suite checks that (`tests/data/original.wav` is Apple's recording).
+
+## Where to get the voice
+
+The voice is Apple's, and it is not in this repository: what is here is the engine alone.
+Without the voice it will not speak, so this comes first.
+
+macOS downloads the voice itself when Siri speaks Russian, and keeps it in its system assets:
+
+```
+/System/Library/AssetsV2/com_apple_MobileAsset_UAF_Siri_TextToSpeech/<purpose>/<hash>.asset/AssetData/
+```
+
+The asset's folder is named by a hash that differs between macOS versions, so there is no
+need to look for it by hand: `make voice` finds the asset by its `Info.plist` and copies the
+thirteen files the engine reads into `assets/voice/`.
 
 ```
 make voice
 ```
 
-Если голоса на Mac ещё нет, команда так и скажет. Тогда дайте macOS скачать его: **Системные настройки → Siri → Язык → «Русский (Россия)»**. Елена — женский русский голос Siri по умолчанию, macOS загрузит его сама; после этого язык Siri можно вернуть прежний — актив останется на диске. `make voice` находит актив самостоятельно, и больше ничего не нужно.
+If the voice is not on the Mac yet, the command says so. Then let macOS download it:
+**System Settings → Siri → Language → "Russian (Russia)"**. Yelena is Siri's default female
+Russian voice, and macOS fetches her on its own; Siri's language can be switched back
+afterwards — the asset stays on disk. `make voice` finds the asset by itself, and nothing
+else is needed.
 
-Услышать этот голос через `say` можно только одним способом — **без `-v`**: `say "Привет"`. Пока язык Siri — русский и в Системных настройках не выбран другой системный голос, `say` говорит голосом Siri. А вот `say -v Yelena` — другая голосовая модель, которая лишь совпадает по имени (в `say -v '?'` не видно ни той, ни другой). Инструментам `tools/apple_says.py` и `tools/apple_says_yo.py`, измеряющим произношение слов голосом Apple, нужен именно `say` без `-v`. Движок сверян с версией актива 1125; `make voice` печатает версию вашей.
+To hear this voice through `say` there is only one way — **without `-v`**: `say "Привет"`.
+While Siri's language is Russian and no other system voice is selected in System Settings,
+`say` speaks with Siri's voice. `say -v Yelena`, though, is a different voice model that
+merely shares the name (`say -v '?'` lists neither). The tools `tools/apple_says.py` and
+`tools/apple_says_yo.py`, which measure how Apple's voice pronounces words, need exactly
+that: `say` without `-v`. The engine was checked against asset version 1125; `make voice`
+prints yours.
 
-На Windows и Linux системных активов нет — туда каталог `assets/voice/` (35 МБ) копируют с Mac. Тот же скрипт соберёт его из любого каталога, где лежит актив:
+Windows and Linux have no system assets — there, the `assets/voice/` directory (35 MB) is
+copied from a Mac. The same script assembles it from any directory that holds the asset:
 
 ```
 SIRI_VOICE_SRC=/path/to/AssetData tools/fetch-voice.sh
 ```
 
-## Что понадобится
+## What you need
 
-- macOS на Apple silicon, Windows x64 или Linux x64 / arm64
-- Mac, чтобы взять голос: актив Siri скачивает только macOS, на остальные системы его копируют (см. [«Откуда взять голос»](#откуда-взять-голос))
+- macOS on Apple silicon, Windows x64, or Linux x64 or arm64
+- A Mac, to get the voice: only macOS downloads Siri's asset; the other systems take a copy
+  (see [Where to get the voice](#where-to-get-the-voice))
 - [Rust](https://rustup.rs) (stable)
-- `make` и `zip` для команд ниже (оба есть в macOS)
-- Python 3 — только чтобы пересобрать словарь ударений и для сравнения записей
+- `make` and `zip` for the commands below (both come with macOS)
+- Python 3, only to rebuild the stress dictionary and to compare recordings
 
-## Быстрый старт
+## Quick start
 
 ```
-make voice                                             # голос из системных активов macOS в assets/voice
-make                                                   # собирает target/release/siri-ru
-./target/release/siri-ru "Привет, мир!"                # result.wav, 24 кГц, 16 бит, моно
+make voice                                             # the voice, from the macOS system assets, into assets/voice
+make                                                   # builds target/release/siri-ru
+./target/release/siri-ru "Привет, мир!"                # result.wav, 24 kHz 16-bit mono
 ./target/release/siri-ru -i assets/texts/russian.txt -o russian.wav
 echo "Как дела?" | ./target/release/siri-ru -o kak-dela.wav
 ```
 
-На Windows то же самое делает `dist\windows-x64\siri-ru.exe`, или просто двойной щелчок по `generate.bat` (он читает `russian.txt` рядом с собой и пишет `russian.wav`). `benchmark.bat` в той же папке произносит `russian.txt` сначала на одном ядре, потом на 2, 4, … до всех ядер, замеряет каждый запуск и печатает таблицу:
+On Windows, use `dist\windows-x64\siri-ru.exe` in the same way, or double-click `generate.bat`
+(it reads `russian.txt` next to it and writes `russian.wav`). `benchmark.bat` in the same
+folder speaks `russian.txt` on one core, then on 2, 4, … up to every core, times each run
+and prints a table:
 
 ```
  threads     wall time     speed        audio     vs baseline   same audio as 1 thread
@@ -66,119 +90,171 @@ echo "Как дела?" | ./target/release/siri-ru -o kak-dela.wav
       12      10.78 s     5.14x     55.43 s   +    0.11 %   yes
 ```
 
-Точка отсчёта — родной `say` от Apple, читающий тот же текст: 55,37 с. Время выше измерено на 12-ядерном Mac; скрипт измерит ваше. После 4 потоков время задаёт самое длинное предложение (см. `--split` ниже). `benchmark.bat -Threads "1,4,12"` задаёт число потоков, `-Runs 3` берёт лучший из трёх запусков для каждого.
+The baseline is Apple's own `say` of that text, 55.37 s. The times above were measured on a
+12-core Mac; the script measures yours. Past 4 threads the longest sentence sets the time
+(see `--split` below). `benchmark.bat -Threads "1,4,12"` picks the thread counts,
+`-Runs 3` takes the best of three per count.
 
-На Linux в `dist/linux-x64/` (или `dist/linux-arm64/`) лежат те же файлы, но вместо `.bat` — `generate.sh`, `server.sh` и `benchmark.sh`. Бинарник статический, так что папка запускается на любом Linux этой архитектуры без единой установки. `./benchmark.sh` печатает ту же таблицу (`./benchmark.sh 1,4,12` задаёт число потоков, `./benchmark.sh -r 3` берёт лучший из трёх запусков) и не требует ничего, кроме bash.
+On Linux, `dist/linux-x64/` (or `dist/linux-arm64/`) has the same files with `generate.sh`,
+`server.sh` and `benchmark.sh` in place of the `.bat` files. The binary is static, so the folder
+runs on any Linux of that architecture with nothing to install. `./benchmark.sh` prints the same
+table (`./benchmark.sh 1,4,12` picks the thread counts, `./benchmark.sh -r 3` takes the best of
+three per count) and needs nothing but bash.
 
-`make tests` запускает тесты и пишет WAV для каждого текста из `assets/texts/` в `outputs/` — две минуты речи, чтобы послушать.
+`make tests` runs the tests and writes a WAV of every text in `assets/texts/` to `outputs/` —
+two minutes of speech to listen to.
 
-## Голос и файлы
+## The voice, and where the files are
 
-Всё, что нужно siri-ru, лежит в `assets/`:
+Everything siri-ru needs is in `assets/`:
 
-| файл | что это |
+| file | what it is |
 |---|---|
-| `voice/` | голос: символы фонем, акустическая модель и вокодер. **В репозитории его нет** — `make voice` (см. [«Откуда взять голос»](#откуда-взять-голос)) |
-| `stress-ru-overrides.txt` | ваши правки словаря ударений; **правьте этот файл** |
-| `hard-e-ru.txt` | слова и основы, где `е` читается как э (моде́ль → модэ́ль); **его тоже можно править** |
-| `stress-ru.txt` | словарь ударений, 3,2 млн словоформ; собран скриптом из словарей ruaccent, см. ниже |
+| `voice/` | the voice: its phoneme symbols, the acoustic model and the vocoder. **Not in the repository** — `make voice` (see [Where to get the voice](#where-to-get-the-voice)) |
+| `stress-ru-overrides.txt` | your corrections of the stress dictionary; **edit this one** |
+| `hard-e-ru.txt` | the words and stems in which `е` is said as э (моде́ль → модэ́ль); **edit this one** too |
+| `stress-ru.txt` | the stress dictionary, 3.2 million word forms; built by a script from the ruaccent dictionaries, see below |
 
-siri-ru ищет `assets/` рядом с исполняемым файлом, затем в рабочем каталоге (или там, куда указывает `$SIRI_RU_ASSETS`). Поэтому он работает и из репозитория, и из папки дистрибутива.
+siri-ru looks for `assets/` next to its executable, then in the working directory (or where
+`$SIRI_RU_ASSETS` points). So it works from the repository as well as from a distribution
+folder.
 
-### Ударение
+### Stress
 
-Русское ударение не выводится из написания, а неправильное слышно сразу. siri-ru берёт его в таком порядке:
+Russian stress cannot be read off the spelling, and a wrong stress is heard at once. siri-ru
+takes it, in this order:
 
-1. из пометки в тексте: `+` после ударной гласной (`молоко+`) или знак ударения (`молоко́`);
-2. из `assets/stress-ru-overrides.txt` — сюда же идут слова, в которых `ё` без ударения (`трёхэта́жный`), потому что во всех остальных случаях
-3. `ё` несёт ударение;
-4. из `assets/stress-ru.txt`;
-5. из суффиксальных правил, которые ошибаются примерно в половине случаев.
+1. from a mark in the text: a `+` after the stressed vowel (`молоко+`) or the accent character
+   (`молоко́`);
+2. from `assets/stress-ru-overrides.txt` — which is also where a word whose `ё` is not
+   stressed goes (`трёхэта́жный`), because in every other case
+3. `ё` carries the stress;
+4. from `assets/stress-ru.txt`;
+5. from suffix rules, which are wrong about half of the time.
 
-Словарь лежит в репозитории (78 МБ), так что собирать его не нужно. Пересобрать его стоит лишь после изменения скрипта или самих словарей ruaccent — он скачивается оттуда и после конвертации весит около 81 МБ:
+The dictionary is in the repository (78 MB), so there is nothing to build. It is worth
+rebuilding only after a change to the script or to the ruaccent dictionaries themselves — it
+is downloaded from there and is about 81 MB after conversion:
 
 ```
-make stress-dict          # пишет assets/stress-ru.txt
+make stress-dict          # writes assets/stress-ru.txt
 ```
 
-А когда слово всё ещё ударяется неправильно, добавьте его в файл правок — по слову на строку, слово и номер ударной гласной, считая с 0:
+And when a word is still stressed wrongly, put it in the overrides file — one word per line,
+the word and the number of the vowel that is stressed, counted from 0:
 
 ```
 стоит 1        стои́т
 обед 0         о́бед
 ```
 
-Этот файл читается раньше словаря. Слово, которое ударяется двумя способами, фиксируется в нём для частого прочтения, а в тексте помечается для другого («Это сто+ит денег»). Для 700 самых частых таких слов прочтение уже записано — то, которое даёт сам голос Siri, — так что стоит добавить слово сюда, когда одно из двух прочтений раз за разом выходит неправильным.
+This file is read before the dictionary. A word that is stressed two ways is fixed in it for
+its common reading, and marked in the text for the other («Это сто+ит денег»). For the 700
+most frequent such words the reading is already written down — the one Siri's own voice
+gives — so it is worth adding a word here when one of the two readings keeps coming out
+wrong.
 
-### е как э
+### е as э
 
-Русский смягчает согласный перед `е`, и правила букв-звуков делают то же: «те́сто», «де́ло», «ме́ра». Слово, взятое из другого языка, может сохранить согласный твёрдым и произнести `е` как э: «моде́ль» — это «модэ́ль», «се́кс» — «сэкс», «се́ксуально» — «сэксуа́льно». Какие слова так читаются — не правило («те́ст», но «те́сто»), поэтому они перечислены в `assets/hard-e-ru.txt`. Список идёт в комплекте с siri-ru, повторяет то, что делает сам голос Siri, и его можно править, как и правки ударений. Одна запись на строку, в том виде, как слово звучит: `э` там, где `е` произносится [э], остальное как пишется.
+Russian softens the consonant before `е`, and so do the letter-to-sound rules: «те́сто»,
+«де́ло», «ме́ра». A word taken from another language may keep the consonant hard and say the
+`е` as э instead: «моде́ль» is «модэ́ль», «се́кс» is «сэкс», «се́ксуально» is «сэксуа́льно».
+Which words do is no rule («те́ст», but «те́сто»), so they are listed in
+`assets/hard-e-ru.txt`. The list comes with siri-ru, holds what Siri's own voice does, and
+is yours to edit like the stress overrides. One entry per line, written as the word sounds:
+`э` where the `е` is said [э], the rest as spelled.
 
 ```
-сэкс-           основа: каждое слово, начинающееся с неё — се́кс, се́ксуально, сексоло́г
-тэмп            слово: только эта форма слова (температу́ра не имеется в виду)
+сэкс-           a stem: every word that begins with it — се́кс, се́ксуально, сексоло́г
+тэмп            a word: this word form alone (температу́ра is not meant)
 модель          моде́ль
-модели          моде́ли — отдельное слово: моде́ль и моде́ли твёрдые в голосе Siri,
-                модели́ровать — нет
+модели          моде́ли — a word of its own: моде́ль and моде́ли are hard in Siri's voice,
+                модели́ровать is not
 ```
 
-Запись без единой `э` (`модель-`) произносит каждую `е` в ней как э. Подходящее слово произносится так, будто написано с `э`: согласный перед ним остаётся твёрдым, под ударением слышится э, в безударной позиции — её редуцированный звук. Чтобы слово звучало иначе, измените его строку или добавьте новую; `python3 tools/apple_says.py слово` говорит, что делает с каждым словом голос Apple (на Mac, где `say` говорит по-русски голосом Siri).
+An entry written without any `э` (`модель-`) says every `е` of it as э. A word that
+matches is spoken as if it were spelled with `э` there: the consonant in front stays hard,
+the vowel is э under the stress and its reduced sound elsewhere. To hear a word differently,
+change its line or add one; `python3 tools/apple_says.py слово` says what Apple's voice
+makes of each word (on a Mac where `say` speaks Russian with Siri's voice).
 
-### е как ё
+### е as ё
 
-Языковые модели пишут `ё` через `е` везде: «надежный», «черный», «пошел», «поет», «трех», «ее». Прочитанные как написанные, это «надЕжный» вместо «надЁжный». Является ли `е` на самом деле `ё`, из написания не видно, поэтому siri-ru спрашивает словарь ударений: у него есть прочтение с `ё` («надёжный») и обычно рядом написание через `е`, как пишут модели. Слово с `е` произносится с `ё`:
+Language models spell ё with `е` everywhere: «надежный», «черный», «пошел», «поет», «трех»,
+«ее». Read as written, that is «надЕжный» instead of «надЁжный». Whether an `е` is really a
+ё is not in the spelling, so siri-ru asks the stress dictionary: it has the ё-reading of
+the word («надёжный») and usually the е-spelling beside it, written the way the models write
+it. A word with `е` is said with the ё
 
-- на той единственной `е`, для которой у словаря есть вариант с `ё`;
-- когда самого слова в словаре нет или его собственное ударение падает на ту же гласную («поет» = «поёт», «трехсот» = «трёхсот»): тогда `е` — лишь другое написание этого `ё`.
+- at the one `е` whose ё-variant the dictionary has,
+- when the word itself is not in the dictionary, or its own stress falls on the same vowel
+  («поет» = «поёт», «трехсот» = «трёхсот»): then the `е` is only another way to spell that ё.
 
-`Е`, безударная в собственном прочтении, остаётся как написана — так пишется безударное `ё` («поднесено́», «решено́», «текло́»), а слово, чьи прочтения различаются ещё и ударением, — другое слово («берег» — «берёг», «села» — «сёла») и сохраняет `е`. То, что сам голос делает со словами, написанными через `е`, измерялось против родного `say` от Apple с помощью `python3 tools/apple_says_yo.py слово`: «надежный» он тоже читает «надёжный», а «все», «осел» и «вес» оставляет с `е`.
+The `е` that is unstressed in its own reading stays as written — that is how an unstressed
+ё is written («поднесено́», «решено́», «текло́»), and a word whose readings differ in stress
+besides is another word («берег» — «берёг», «села» — «сёла») and keeps its `е`. What the
+voice itself does with the е-written words was measured against Apple's own `say` with
+`python3 tools/apple_says_yo.py слово`: it says «надёжный» for «надежный» as well, and keeps
+«все», «осел» and «вес» with their е.
 
-Слова, где оба прочтения — сами по себе слова («все» — «всё», «осел» — «осёл», «вес» — «вёз», «сел» — «сёл», «ель», «мел» — «мёл», «лет» — «лёт»), в словаре согласованы, поэтому их удерживает `assets/e-to-yo-ru-overrides.txt`; тот же список называет слова и основы, которые правило оставляет («чёрных», «четвёртую») или для которых у него нет ни одного написания. Он идёт в комплекте с siri-ru, и его можно править, как правки ударений и hard-e-ru.txt. Одна запись на строку, в том виде, как слово произносится:
+The words where both readings are words of their own («все» — «всё», «осел» — «осёл», «вес»
+— «вёз», «сел» — «сёл», «ель», «мел» — «мёл», «лет» — «лёт») agree in the dictionary, so
+they are kept by `assets/e-to-yo-ru-overrides.txt`; the same list says the words and stems
+the rule leaves («чёрных», «четвёртую») or has neither spelling of. It comes with siri-ru
+and is yours to edit like the stress overrides and hard-e-ru.txt. One entry per line,
+written the way the word is said:
 
 ```
-все            написано с е: эта форма слова остаётся как написана
-счёт           написано с ё: эта форма слова произносится со своим ё, как бы правило её ни читало
-трёх-          основа: каждое слово, начинающееся с неё, произносится со своим ё
+все            written with е: this word form stays as written
+счёт           written with ё: this word form is said with its ё, however the rule reads it
+трёх-          a stem: every word that begins with it is said with its ё
                (трехкомнатный -> трёхкомнатный)
 ```
 
-С `#` на строке — комментарий. Правилу нужен словарь ударений (`stress-ru.txt`); без него решает только этот список.
+From `#` on a line is a comment. The rule needs the stress dictionary (`stress-ru.txt`);
+without it only this list decides.
 
-### Английские слова
+### English words
 
-Слово латиницей внутри русского текста произносится по-английски с русским акцентом, как делает Siri («Привет Hello» → «хэло́у», «спасибо thanks» → «сэнкс»). Короткое слово из заглавных букв произносится по буквам («USB» → «ю-эс-би»), а для названий, у которых есть своё русское слово, сохраняется оно: `iPhone` → «айфон», `Windows` → «виндовс».
+A word in Latin letters inside Russian text is said in English with a Russian accent, as Siri
+does («Привет Hello» → «хэло́у», «спасибо thanks» → «сэнкс»). A short word in capitals is
+spelled («USB» → «ю-эс-би»), and names Russians have their own word for keep it: `iPhone` →
+«айфон», `Windows` → «виндовс».
 
-### Правила чтения
+### Reading rules
 
-Перенос строки читается как пробел; предложение заканчивается на `.`, `!` или `?`. `,`, `;`, `:` и тире — короткие паузы. Цифры читаются как русские числительные.
+A line break is read as a space; a sentence ends at `.`, `!` or `?`. `,`, `;`, `:` and a dash
+are short pauses. Digits are read as Russian numerals.
 
-## Параметры
+## Options
 
-| параметр | |
+| option | |
 |---|---|
-| `-o, --output FILE` | WAV-файл для записи (по умолчанию `result.wav`) |
-| `-i, --input-file FILE` | читать текст из файла |
-| `--rate F` | темп речи, `1.0` — родной темп голоса (от 0.25 до 4.0) |
-| `--pitch F` | множитель высоты тона (по умолчанию `1.0`) |
-| `--seed N` | зерно генератора случайных чисел: одинаковый текст, зерно и параметры дают одинаковое аудио |
-| `--threads N` | потоки, на которых синтезируются предложения текста (по умолчанию по одному на ядро); аудио одно и то же при любом числе |
-| `--split` | делить длинное предложение между потоками: быстрее, но не воспроизводится отсчёт в отсчёт |
-| `--temp F` | температура сэмплирования вокодера (по умолчанию `1.0`; `0` — детерминированно) |
-| `--no-trim` | сохранить тишину, которую модель ставит по краям |
-| `--frames` | напечатать фонемы и их длительности, аудио не делать |
-| `--phonemes` | на входе фонемы голоса, а не текст |
-| `-v, --verbose` | фонемы, длительности, тайминги, какие файлы загружены |
-| `-h, --help` | всё, включая параметры сервера |
+| `-o, --output FILE` | the WAV file to write (default `result.wav`) |
+| `-i, --input-file FILE` | read the text from a file |
+| `--rate F` | speaking rate, `1.0` is the voice's own (0.25–4.0) |
+| `--pitch F` | pitch scale (default `1.0`) |
+| `--seed N` | the random seed: the same text, seed and options give the same audio |
+| `--threads N` | threads to synthesize the sentences of a text on (default: one per core); the audio is the same on any number |
+| `--split` | also split a long sentence over the threads: faster, but not reproducible sample for sample |
+| `--temp F` | sampling temperature of the vocoder (default `1.0`; `0` is deterministic) |
+| `--no-trim` | keep the silence the model puts at the edges |
+| `--frames` | print the phonemes and their durations, make no audio |
+| `--phonemes` | the input is phonemes of the voice, not text |
+| `-v, --verbose` | phonemes, durations, timings, which files were loaded |
+| `-h, --help` | everything, including the server options |
 
-## Сервер речи
+## Speech server
 
-С `--bind` siri-ru не говорит, а служит сервером и отвечает на API, который используют клиенты OpenAI для речи:
+With `--bind` siri-ru serves instead of speaking, and answers the API that OpenAI's clients
+use for speech:
 
 ```
 ./target/release/siri-ru --bind 0.0.0.0 --port 9001
 ```
 
-На Windows — двойной щелчок по `server.bat`; на Linux — `./server.sh` (`THREADS=4 ./server.sh`, чтобы оставить машину другим). Затем с любой машины, которая до него достучится:
+On Windows, double-click `server.bat`; on Linux, run `./server.sh` (`THREADS=4 ./server.sh` to
+leave the machine to others). Then, from any machine that can reach it:
 
 ```
 curl localhost:9001/v1/audio/speech -H "Content-Type: application/json" \
@@ -186,15 +262,16 @@ curl localhost:9001/v1/audio/speech -H "Content-Type: application/json" \
      --output reply.aac
 ```
 
-| поле | |
+| field | |
 |---|---|
-| `input` | текст (обязательно, до 4096 символов) |
-| `response_format` | `mp3` (по умолчанию), `aac`, `wav` или `pcm` (24 кГц, 16 бит, моно) |
-| `speed` | темп речи, от 0.25 до 4.0 |
-| `stream` | `true` отправляет аудио по предложениям, по мере произнесения (`mp3`, `aac`, `pcm`) |
-| `model`, `voice` | принимаются и игнорируются: голос один |
+| `input` | the text (required, up to 4096 characters) |
+| `response_format` | `mp3` (the default), `aac`, `wav` or `pcm` (24 kHz, 16-bit, mono) |
+| `speed` | the speaking rate, 0.25–4.0 |
+| `stream` | `true` sends the audio sentence by sentence, as each is spoken (`mp3`, `aac`, `pcm`) |
+| `model`, `voice` | accepted and ignored: there is one voice |
 
-Заголовок `Authorization` тоже принимается и игнорируется, так что готовые клиенты просто работают. Например, с библиотекой OpenAI для Python:
+The `Authorization` header is accepted and ignored too, so existing clients just work. For
+example, with OpenAI's Python library:
 
 ```python
 from openai import OpenAI
@@ -205,61 +282,82 @@ speech = client.audio.speech.create(
 speech.write_to_file("reply.mp3")
 ```
 
-`GET /v1/models` отвечает именами моделей — для клиентов, которые смотрят, прежде чем говорить.
+`GET /v1/models` answers with the model names, for clients that look before they speak.
 
-С `"stream": true` длинный текст начинает приходить раньше: первое предложение отправляется, как только готово, а не после всего текста. Поток — то же аудио, что и целый файл, для `aac` и `pcm`.
+A long text starts arriving sooner with `"stream": true`: the first sentence is sent as soon
+as it is made instead of after the whole text. The stream is the same audio as the whole file
+for `aac` and `pcm`.
 
-## Сборка, тесты, дистрибутивы
+## Build, test, distribute
 
-| команда | |
+| command | |
 |---|---|
-| `make voice` | `assets/voice/` — голос Siri, скопированный из системных активов macOS |
-| `make` | релизный бинарник |
-| `make test` | тесты: правила текста, файлы ударений, бинарник и воспроизведение против записи Apple |
-| `make tests` | `make test`, затем образцы WAV в `outputs/` |
-| `make bench` | насколько быстр движок |
-| `make dist-macos` | `dist/macos-arm64/` — бинарник arm64 и `assets/` — и `dist/siri-ru-<version>-macos-arm64.zip` |
-| `make dist-windows` | `dist/windows-x64/` — `siri-ru.exe`, `assets/`, `server.bat`, `generate.bat`, `benchmark.bat`, `russian.txt` — и zip |
-| `make dist-linux-x64` | `dist/linux-x64/` — статический бинарник Linux, `assets/`, `server.sh`, `generate.sh`, `benchmark.sh`, `russian.txt` — и zip |
-| `make dist-linux-arm64` | то же для Linux arm64, в `dist/linux-arm64/` — и zip |
-| `make dist-linux` | оба Linux-дистрибутива |
-| `make dist` | все |
-| `make stress-dict` | пересобирает `assets/stress-ru.txt` из словарей ruaccent |
+| `make voice` | `assets/voice/` — Siri's voice, copied from the macOS system assets |
+| `make` | the release binary |
+| `make test` | the tests: the text rules, the stress files, the binary, and the rendering against Apple's recording |
+| `make tests` | `make test`, then the sample WAVs in `outputs/` |
+| `make bench` | how fast the engine is |
+| `make dist-macos` | `dist/macos-arm64/` — the arm64 binary and `assets/` — and `dist/siri-ru-<version>-macos-arm64.zip` |
+| `make dist-windows` | `dist/windows-x64/` — `siri-ru.exe`, `assets/`, `server.bat`, `generate.bat`, `benchmark.bat`, `russian.txt` — and its zip |
+| `make dist-linux-x64` | `dist/linux-x64/` — the static Linux binary, `assets/`, `server.sh`, `generate.sh`, `benchmark.sh`, `russian.txt` — and its zip |
+| `make dist-linux-arm64` | the same for Linux arm64, in `dist/linux-arm64/` — and its zip |
+| `make dist-linux` | both Linux distributions |
+| `make dist` | all of them |
+| `make stress-dict` | rebuilds `assets/stress-ru.txt` from the ruaccent dictionaries |
 | `make clean` | |
 
-Каждая папка дистрибутива самодостаточна: исполняемый файл рядом с `assets/`, со словарём ударений.
+Each distribution folder is complete on its own: the executable next to `assets/`, with the
+stress dictionary.
 
-Бинарник для Windows кросс-компилируется на Mac, и один раз нужны две вещи:
+The Windows binary is cross-built on the Mac, and needs two things once:
 
 ```
 rustup target add x86_64-pc-windows-gnu
 brew install mingw-w64
 ```
 
-Без них `make dist-windows` скажет об этом и остановится.
+Without them `make dist-windows` says so and stops.
 
-Бинарники для Linux тоже кросс-компилируются на Mac как статические исполняемые файлы: `cargo-zigbuild` линкует их musl от Zig, так что они работают на любом дистрибутиве, в Docker и на Alpine. Один раз нужны две вещи:
+The Linux binaries are cross-built on the Mac too, as static executables: `cargo-zigbuild`
+links them with Zig's musl, so they run on every distribution, in Docker and on Alpine.
+They need two things once:
 
 ```
 rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 brew install zig cargo-zigbuild
 ```
 
-Без них `make dist-linux-x64` и `make dist-linux-arm64` скажут об этом и остановятся. На самой Linux-машине `make` собирает нативный бинарник, как на Mac, и ничего из этого не требует.
+Without them `make dist-linux-x64` and `make dist-linux-arm64` say so and stop. On a Linux
+machine itself, `make` builds the native binary like on the Mac, with none of this.
 
-## Если что-то не так
+## If something goes wrong
 
-- **`no voice in the assets`** — голоса нет в `assets/voice/`: скопируйте его командой `make voice` (см. [«Откуда взять голос»](#откуда-взять-голос)).
-- **`assets directory not found`** — siri-ru не нашёл `assets/` ни рядом с исполняемым файлом, ни в рабочем каталоге. Запустите его из репозитория или держите папку рядом с бинарником.
-- **`stress-ru-overrides.txt is missing from the assets`** — файл идёт в комплекте с siri-ru и должен оставаться на месте, даже пустой.
-- **Слово ударяется неправильно** — пометьте его в тексте или добавьте в `assets/stress-ru-overrides.txt`.
-- **`Е` слова звучит слишком мягко (модéль, сиксуально)** — согласный перед ним должен остаться твёрдым: добавьте слово или его основу с дефисом в `assets/hard-e-ru.txt` (`тэст`, `сэкс-`).
-- **`Unknown option '--voice'`** — голос один; такой опции больше нет.
+- **`no voice in the assets`** — there is no voice in `assets/voice/`: copy it with
+  `make voice` (see [Where to get the voice](#where-to-get-the-voice)).
+- **`assets directory not found`** — siri-ru did not find `assets/` next to its executable or
+  in the working directory. Run it from the repository, or keep the folder next to the binary.
+- **`stress-ru-overrides.txt is missing from the assets`** — the file comes with siri-ru and
+  has to stay there, even empty.
+- **A word is stressed wrongly** — mark it in the text, or add it to
+  `assets/stress-ru-overrides.txt`.
+- **The `е` of a word sounds too soft (модéль, сиксуально)** — the consonant in front of it
+  has to stay hard: put the word, or its stem with a hyphen, into `assets/hard-e-ru.txt`
+  (`тэст`, `сэкс-`).
+- **`Unknown option '--voice'`** — there is one voice; the option no longer exists.
 
-## Внутри
+## Inside
 
-`src/` — движок и фронтенды, `tests/` — интеграционные тесты, `examples/` — три небольшие программы, показывающие, как пользоваться библиотекой (`cargo run --release --example say -- "Привет" hello.wav`), `benches/` — бенчмарк, `tools/` — скрипты. В [AGENTS.md](AGENTS.md) (по-английски) — заметки для работы с кодом: откуда берутся правила, как читается текст, как аудио сверяется с аудио Apple.
+`src/` is the engine and the front-ends, `tests/` the integration tests, `examples/` three
+small programs showing how to use the library (`cargo run --release --example say -- "Привет"
+hello.wav`), `benches/` the benchmark, `tools/` the scripts. [AGENTS.md](AGENTS.md) has the
+notes for working on the code: where the rules come from, how the text is read, how the audio
+is checked against Apple's.
 
-## Лицензия
+## License
 
-Код распространяется под GNU GPL версии 3 — см. [LICENSE](LICENSE). Голос Siri принадлежит Apple: в репозиторий он не входит и под эту лицензию не подпадает — `make voice` копирует его с вашего Mac, пользоваться им можно лишь в рамках вашего соглашения с Apple. Словарь ударений `stress-ru.txt` собирается из проекта ruaccent (MIT), словаря Зализняка (CC BY-NC) и Викисловаря (CC BY-SA), поэтому рассматривайте его как данные для частного использования; подробности — в [AGENTS.md](AGENTS.md).
+The code is under GNU GPL version 3 — see [LICENSE](LICENSE). Siri's voice belongs to Apple:
+it is not part of the repository and is not covered by this license — `make voice` copies it
+from your Mac, and your use of it is governed by your agreement with Apple. The stress
+dictionary `stress-ru.txt` is built from the ruaccent project (MIT), Zaliznyak's dictionary
+(CC BY-NC) and Wiktionary (CC BY-SA), so treat it as data for private use; the details are in
+[AGENTS.md](AGENTS.md).
