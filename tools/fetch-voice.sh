@@ -65,10 +65,11 @@ if [ -n "${SIRI_VOICE_SRC:-}" ]; then
   SRC="$SIRI_VOICE_SRC"
 else
   SRC="$(find_system_voice)" || die "Siri's Russian voice (Yelena) is not on this Mac.
-macOS downloads it when it needs it; make it do so once:
+macOS downloads it when Siri speaks Russian; make it do so once:
   System Settings > Siri > Language > Russian (Russia)
-  or System Settings > Accessibility > Spoken Content > System Voice: a Siri voice for Russian.
-Once say -v Yelena \"Привет\" speaks, the voice is there: run this again."
+The language can be switched back afterwards: the asset stays.  Then run this again.
+(say without -v speaks with that voice; say -v Yelena is another voice that only shares
+the name.)"
 fi
 
 # everything in place before anything is copied

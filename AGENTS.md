@@ -61,8 +61,10 @@ assets, where the voice is once macOS has downloaded it for Siri: the asset
 `com.apple.siri.tts.voice.ru_RU.yelena.neural.premium` under
 `/System/Library/AssetsV2/com_apple_MobileAsset_UAF_Siri_TextToSpeech/<purpose>/<hash>.asset/AssetData/`.
 The hash differs between macOS versions, so the script finds the asset by its `Info.plist`
-(`MobileAssetProperties:Name` is `yelena`) and takes the newest of several; `say -v Yelena`
-speaks once the voice is on a Mac, though `say -v '?'` does not list it.  Everything here was
+(`MobileAssetProperties:Name` is `yelena`) and takes the newest of several.  macOS downloads
+the voice when Siri speaks Russian (System Settings > Siri > Language), and `say` without
+`-v` then speaks with it, it being the system's default Russian voice; `say -v Yelena` is
+another voice that only shares the name, and `say -v '?'` lists neither.  Everything here was
 checked against content version 1125 (the script prints the version it copied).  Windows and
 Linux have no system assets: they take the directory copied from a Mac, which
 `SIRI_VOICE_SRC=DIR tools/fetch-voice.sh` assembles from anywhere.  README.md ("Откуда взять
@@ -235,8 +237,8 @@ before the measured table `RU_LEXICON`, so an entry wins over a measured pronunc
 
 ### Where the list comes from
 
-Apple's own voice, word by word.  On a Mac whose Russian voice for `say` is Siri's, `say`
-speaks with the very voice siri-ru runs, so a word's reading can be measured: Apple's
+Apple's own voice, word by word.  On a Mac whose Russian voice for `say` is Siri's - `say`
+without `-v`, Siri's language set to Russian - `say` speaks with the very voice siri-ru runs, so a word's reading can be measured: Apple's
 recording against our rendering of each candidate phoneme string, the word respelled with
 `э` at each of its `е` (which the front-end reads as a hard consonant and э).
 
