@@ -5,7 +5,8 @@
     python3 tools/apple_says.py --list            # every entry of assets/hard-e-ru.txt
 
 `siri-ru` speaks with Siri's Russian voice, and on a Mac where that is the system's Russian
-voice `say` speaks with it too, so Apple's recording of a word can be compared with our
+voice `say` speaks with it too - called without `-v`: `say -v Yelena` is another voice that
+only shares the name - so Apple's recording of a word can be compared with our
 rendering of every candidate reading: the word respelled with э at some of its е (the
 front-end reads that as a hard consonant and э).  The nearest candidate is what Apple's
 voice said, and is what assets/hard-e-ru.txt holds.

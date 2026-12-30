@@ -6,6 +6,10 @@
 # downloaded it (README.md, "Откуда взять голос").  The asset's folder is named by a hash
 # that differs between macOS versions, so the voice is looked up by its Info.plist.
 #
+# macOS downloads the voice when Siri speaks Russian (System Settings > Siri > Language), and
+# `say` without -v then speaks with it.  `say -v Yelena` is another voice that only shares
+# the name - not a way to get at this one.
+#
 #   make voice                           # the same as this script
 #   tools/fetch-voice.sh                 # from this Mac's system assets
 #   SIRI_VOICE_SRC=DIR tools/fetch-voice.sh

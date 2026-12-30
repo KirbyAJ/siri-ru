@@ -5,9 +5,10 @@
     python3 tools/apple_says_yo.py --file words.txt
 
 On a Mac whose Russian voice for `say` is Siri's, `say` speaks with the very voice siri-ru
-runs (without parameters: the system default), so Apple's recording of a word written with е
-can be compared with our rendering of every candidate reading: the word respelled with ё at
-some of its е.  The nearest candidate is what the voice said.
+runs when called without parameters (the system default, Siri's while Siri's language is
+Russian; `say -v Yelena` is another voice that only shares the name), so Apple's recording
+of a word written with е can be compared with our rendering of every candidate reading: the
+word respelled with ё at some of its е.  The nearest candidate is what the voice said.
 
 The distance is the mean cost of the time-warped path between the MFCC sequences (see
 apple_says.py, whose machinery this reuses).  `floor` is the noise floor - two renderings of

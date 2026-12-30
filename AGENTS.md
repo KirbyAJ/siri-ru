@@ -99,12 +99,17 @@ say --data-format LEI16@24000 -o apple.wav -f assets/texts/russian.txt
 python3 tools/compare_wavs.py apple.wav outputs/russian.wav
 ```
 
+No `-v` there, on purpose: Siri's voice is the system's default Russian voice while Siri's
+language is Russian, and that is the only way `say` reaches it.  `say -v Yelena` is another
+voice that only shares the name - 6 % longer on this text, with another timbre.
+
 It prints both lengths, the speech segments of each, and for every segment of the first
 file where it lies in the second and how much longer it is there (Python 3 only).
 
 ## How text is read
 
-As Apple's own `say` reads it, which was measured against its output:
+As Apple's own `say` reads it - plain `say`, without `-v` (see "The voice") - which was
+measured against its output:
 
 - a line break is a word boundary; a sentence ends at `.`, `!` or `?` only;
 - `,`, `;`, `:`, a dash and an ellipsis are clause marks: the acoustic model makes the
