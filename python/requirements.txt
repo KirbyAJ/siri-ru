@@ -1,0 +1,7 @@
+# The Python engine of siri-ru.  `pip install -r requirements.txt` in a venv installs the
+# engine and the speech server; the engine alone (the command line) needs numpy only.
+numpy>=1.24
+fastapi>=0.100
+uvicorn>=0.23
+lameenc>=1.7      # mp3 for the server (LAME)
+av>=12            # aac for the server (FFmpeg through PyAV)

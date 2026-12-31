@@ -17,6 +17,17 @@
 #   make dist-linux    dist/linux-x64/ and dist/linux-arm64/: the Linux binaries, assets/,
 #                      russian.txt and the .sh files (generate, server, benchmark)
 #   make stress-dict   assets/stress-ru.txt (downloads two dictionaries; README.md)
+#   make python         the Python engine: python/.venv with its dependencies (python-venv), and
+#                      dist/python/ with the package, assets/ and the install/serve scripts, zipped
+#                      (python/README.md).  The Rust engine's twin: the same voice, phonemes and
+#                      server; it needs a Python venv instead of a compiler
+#   make python-test    the Python engine's tests, in python/.venv (the front-end, the lists, the
+#                      command line, the server, the rendering against Apple's recording, and
+#                      the parity with the Rust binary: the same phonemes, durations, lengths)
+#   make python-samples a WAV of every text in assets/texts/ from the Python engine, in outputs/python/
+#   make python-bench   how fast the Python engine is, beside the Rust one
+#   make python-serve   the Python speech server on 127.0.0.1:9000
+#   make python-clean   python/.venv and the caches
 #   make launchctl-install   the speech server as a launchd agent on the Mac: builds, writes
 #                      ~/Library/LaunchAgents/io.github.kirbyaj.siri-ru.plist for this
 #                      repository's target/release/siri-ru, and starts it at 0.0.0.0:9001 -
@@ -63,10 +74,17 @@ LAUNCHD_ASSETS ?= $(abspath assets)
 LAUNCHD_BIND ?= 0.0.0.0
 LAUNCHD_PORT ?= 9001
 LAUNCHD_THREADS ?=
+# The Python engine (python/): its venv in the repository, and the distribution.  The newest
+# Python 3 on the machine is taken (3.9 or newer will do); PYTHON=... chooses another.
+PYTHON ?= $(shell for p in python3.14 python3.13 python3.12 python3.11 python3.10 python3; do command -v $$p >/dev/null 2>&1 && { echo $$p; break; }; done)
+PYVENV := python/.venv
+PY := $(PYVENV)/bin/python
+PYDIST := $(DIST)/python
 
 .PHONY: all build voice test tests samples bench dist dist-macos dist-windows dist-linux dist-linux-x64 \
 	dist-linux-arm64 stress-dict launchctl-plist launchctl-install launchctl-uninstall launchctl-start \
-	launchctl-stop launchctl-restart launchctl-status launchctl-logs clean
+	launchctl-stop launchctl-restart launchctl-status launchctl-logs clean python python-venv python-dist \
+	python-test python-samples python-bench python-serve python-clean
 
 all: build
 
@@ -151,6 +169,60 @@ dist-linux-arm64:
 
 stress-dict:
 	python3 tools/build-stress-dict.py
+
+
+# The Python engine.  `make python-venv` makes python/.venv and installs the engine into it
+# (editable, with the server's dependencies), then speaks a phrase as a self-test.  `make
+# python-dist` is what is published: the package next to assets/ and the scripts that
+# install and run it, as the other distributions are the binary next to assets/.
+$(PYVENV)/bin/python:
+	$(PYTHON) -m venv $(PYVENV)
+	$(PYVENV)/bin/pip install --quiet --disable-pip-version-check --upgrade pip setuptools wheel
+	$(PYVENV)/bin/pip install --quiet --disable-pip-version-check -e "$(CURDIR)/python[server]"
+
+python: python-dist
+
+python-venv: $(PYVENV)/bin/python
+	$(NEED_VOICE)
+	$(PY) -m siri_ru --frames "Привет, мир!" 2>&1 | tail -n 1
+
+python-dist:
+	$(NEED_VOICE)
+	rm -rf $(PYDIST)
+	mkdir -p $(PYDIST)/assets
+	cp -R python/siri_ru $(PYDIST)/
+	cp python/requirements.txt python/README.md $(PYDIST)/
+	cp -R python/scripts $(PYDIST)/scripts
+	cp -R $(REQUIRED) $(PYDIST)/assets/
+	cp assets/texts/russian.txt $(PYDIST)/russian.txt
+	find $(PYDIST) -name .DS_Store -delete
+	find $(PYDIST) -name __pycache__ -type d -prune -exec rm -rf {} +
+	find $(PYDIST) -name '*.pyc' -delete
+	rm -f $(DIST)/siri-ru-$(VERSION)-python.zip
+	cd $(DIST) && zip -qr -X siri-ru-$(VERSION)-python.zip python
+	@echo "Built $(DIST)/siri-ru-$(VERSION)-python.zip ($$(du -h $(DIST)/siri-ru-$(VERSION)-python.zip | cut -f1)): python/scripts/install.sh in it makes the venv"
+
+python-test: $(PYVENV)/bin/python
+	$(NEED_VOICE)
+	SIRI_RU_PARITY=1 $(PY) -m unittest discover -s python/tests
+
+python-samples: $(PYVENV)/bin/python
+	$(NEED_VOICE)
+	mkdir -p $(OUT)/python
+	for t in $(TEXTS); do $(PY) -m siri_ru -i "$$t" -o "$(OUT)/python/$$(basename "$${t%.txt}").wav"; done
+	@echo "The sample WAVs of the Python engine are in $(OUT)/python/"
+
+python-bench: $(PYVENV)/bin/python
+	$(NEED_VOICE)
+	SIRI_RU_RUST=1 $(PY) python/benches/synthesis.py
+
+python-serve: $(PYVENV)/bin/python
+	$(NEED_VOICE)
+	$(PY) -m siri_ru --bind 127.0.0.1 --port 9000
+
+python-clean:
+	rm -rf $(PYVENV) python/siri_ru.egg-info
+	find python -name __pycache__ -type d -prune -exec rm -rf {} +
 
 
 # The agent's plist.  RunAtLoad and KeepAlive: launchd starts the agent when it is loaded and

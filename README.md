@@ -329,6 +329,8 @@ file — the next `launchctl-install` writes it anew.
 | `make dist-linux-arm64` | the same for Linux arm64, in `dist/linux-arm64/` — and its zip |
 | `make dist-linux` | both Linux distributions |
 | `make dist` | all of them |
+| `make python` | the Python engine: `python/.venv` with its dependencies, and `dist/python/` — the package, `assets/`, the install and serve scripts — with `dist/siri-ru-<version>-python.zip`; see [The Python engine](#the-python-engine) |
+| `make python-test` | the Python engine's tests, in `python/.venv`: the Rust tests ported, and the parity with the Rust binary |
 | `make stress-dict` | rebuilds `assets/stress-ru.txt` from the ruaccent dictionaries |
 | `make launchctl-install` | the server as a launchd agent on the Mac — see [As a background service](#as-a-background-service-on-the-mac) |
 | `make clean` | |
@@ -357,6 +359,27 @@ brew install zig cargo-zigbuild
 Without them `make dist-linux-x64` and `make dist-linux-arm64` say so and stop. On a Linux
 machine itself, `make` builds the native binary like on the Mac, with none of this.
 
+## The Python engine
+
+`python/` is the same engine in Python with numpy — the same voice, the same phonemes, the
+same server — for where an unsigned binary is refused or no compiler is at hand: a virtual
+environment instead of a build. It is developed together with the Rust one, and the test
+suite holds the two against each other: the same phonemes and durations to the frame, the
+same lengths, the same rendering (the samples are drawn anew, as a Rust build for another
+platform draws them; [python/README.md](python/README.md) says what is identical and why).
+
+```
+make python                                          # python/.venv, and dist/python/ zipped
+python/.venv/bin/python -m siri_ru "Привет, мир!"    # the Rust binary's options; the server: --bind, port 9000
+```
+
+The Rust engine synthesizes the sentences of a text on a thread each; the Python engine
+steps all the sentences of a request together in one batch, which costs little more per step
+than one sentence — a sentence alone is spoken faster than by the Rust engine on one thread,
+a long text about as fast as by it on several — and has no `--threads` or `--split`; the
+server's `--workers N` is N processes for requests that arrive together.
+[python/README.md](python/README.md) has the rest.
+
 ## If something goes wrong
 
 - **`no voice in the assets`** — there is no voice in `assets/voice/`: copy it with
@@ -376,9 +399,10 @@ machine itself, `make` builds the native binary like on the Mac, with none of th
 
 `src/` is the engine and the front-ends, `tests/` the integration tests, `examples/` three
 small programs showing how to use the library (`cargo run --release --example say -- "Привет"
-hello.wav`), `benches/` the benchmark, `tools/` the scripts. [AGENTS.md](AGENTS.md) has the
-notes for working on the code: where the rules come from, how the text is read, how the audio
-is checked against Apple's.
+hello.wav`), `benches/` the benchmark, `tools/` the scripts; `python/` the same engine in
+Python with numpy, module for module, with its own tests and benchmark. [AGENTS.md](AGENTS.md)
+has the notes for working on the code: where the rules come from, how the text is read, how
+the audio is checked against Apple's, and how the two engines are kept alike.
 
 ## License
 

@@ -47,7 +47,15 @@ the command line, and with `--bind HOST` it is an OpenAI-compatible speech serve
     Makefile      make voice, make, make test, make tests, make bench, make dist-macos,
                   make dist-windows, make dist-linux (x64 and arm64, static, linked with
                   Zig's musl through cargo-zigbuild), make launchctl-* (the server as a
-                  launchd agent on the Mac: this repository's built binary and assets/)
+                  launchd agent on the Mac: this repository's built binary and assets/);
+                  make python (the Python engine: python/.venv and dist/python/), make
+                  python-test, python-samples, python-bench, python-serve
+    python/       the same engine in Python with numpy, one module per Rust module
+                  (siri_ru/{assets, stress_dict, hard_e, e_to_yo, g2p_ru, g2p_en, espresso,
+                  voice, wav, mp3, aac, server, cli}.py), its tests (unittest: the Rust tests
+                  ported, and parity with the Rust binary), bench, examples, the
+                  distribution's scripts, pyproject.toml; python/README.md is the user's
+                  side.  See "The Python engine" below.
 
 `tests/rendering.rs` holds the audio against Apple's recording and against itself: the
 length, the pauses, no sample at full scale, the same samples on any number of threads (see
@@ -324,3 +332,57 @@ whole file: aac and pcm byte for byte, mp3 without the Info tag frame that opens
 (its counts are only known at the end, and a placeholder makes some decoders stop early), so
 the encoder's delay of 22 ms is not trimmed there.  A client that stops reading is let go as
 soon as the sentence being made is finished.
+
+## The Python engine
+
+`python/siri_ru` is the Rust engine transcribed into Python on numpy: the same graphs, the
+same weights, the same front-end rules in the same order, the same server routes and
+refusals.  It exists for where an unsigned binary is refused or no compiler is at hand; the
+two are developed together, and the parity tests (`python/tests/test_parity.py`,
+`test_text.py`) hold them against each other - run them with `make python-test`, which
+needs the Rust binary and `examples/phonemes` built.  When a rule changes in `src/`, change
+it the same way in `python/siri_ru/`; the tests say at once when the two disagree.
+
+What is the same and what is not:
+
+- **Phonemes, chunks, pauses, durations: identical** to the frame.  The front-end is a
+  transcription, and the FastSpeech2 mel comes out within 1.3e-6 of the Rust engine's, which
+  leaves the alignment (and so the length) the same on every text tested.  `--frames` prints
+  the same numbers on both.
+- **Samples: the same rendering, drawn anew.**  The matrix products are numpy's BLAS and the
+  functions are numpy's, so a result differs from the Rust loops in the last bits; the
+  vocoder's distribution is nearly flat most of the time (80 % of the steps have their two
+  best codes within 0.5), so the takes diverge within milliseconds, as the Rust builds of
+  two platforms do from each other.  Fed the Rust engine's codes (`vocode(..., forced=)`),
+  the Python step predicts the same next code in 99.99 % of the steps - that is the test of
+  the step's arithmetic, and `test_parity.py` runs it.
+
+How it is built, and why it differs from the Rust engine's shape:
+
+- **No threads.**  numpy holds the interpreter's lock through the small arrays of the
+  vocoder's step (a dozen Python threads measured slower than one), so there is no
+  `--threads` and no `--split`.  `vocode_batch` steps every sentence of a request at once,
+  one row of the same tensors: the per-step cost is paid once for all of them, and every row
+  of a BLAS product is the same whatever other rows it is computed with (for two rows or
+  more - a single row takes another path, so a sentence alone can differ in the last bit from
+  the same sentence in a text; the tests pin the property for batches).  `stream_chunks`
+  emits the sentences as their frames complete, in order; a client that stops reading sets
+  `stop`, which the vocoder asks after every frame.
+- **The BLAS on one thread** (`OPENBLAS_NUM_THREADS=1` set in `siri_ru/__init__.py` before
+  numpy is imported, unless set already): numpy's OpenBLAS wheels put every product on every
+  core, which is three times slower for these matrices and rounds by the thread count.
+  Accelerate (macOS wheels) does not care.
+- **The stress dictionary is searched in its own bytes** (`stress_dict.Dict`): numpy parses
+  and checks the 3.2 million lines at once, the words stay in the file's bytes, and a lookup
+  is a binary search over line offsets - a Python dict of them would cost seconds and a few
+  hundred MB.  The overrides, lower-cased, go through the same `Dict`.
+- **The server** is FastAPI + uvicorn, imported only when `--bind` is given, so the command
+  line runs on numpy alone; mp3 is LAME through `lameenc`, aac FFmpeg's AAC-LC through
+  PyAV.  The default port is 9000 (the Rust binary's 9001), so both can serve on one Mac.
+  `--workers N` is uvicorn's workers: N processes, the socket bound by the main process
+  before the banner (so `--port 0` works, as `tests/test_server.py` needs).
+- **Numbers to know** (M4 Pro): FastSpeech2 is 20-40x faster than the Rust loops (BLAS),
+  the vocoder 1.5x faster for one sentence (0.47 s per second of audio against 0.71); a
+  text of four sentences takes what the Rust engine takes on six threads (3.4 s), fourteen
+  sentences within 10 % of six threads, the five of `russian.txt` 1.4x longer than on five
+  threads (`make python-bench` prints the table on the machine at hand).

@@ -32,4 +32,10 @@ target/
 # The default output file of the binary
 /result.wav
 
+# The Python engine's venv (make python-venv) and Python's caches
+/python/.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
 .DS_Store
