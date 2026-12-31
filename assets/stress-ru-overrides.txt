@@ -15,13 +15,9 @@
 # in the text when it is meant (это сто+ит денег).
 стоит 1
 
-# обед: Apple's voice stresses its е in the noun and in most of the verb (обе́д, обе́дать),
-# as the dictionary does, so those have no line here.  Four forms of the verb it stresses on
-# the а, where the dictionary has the е (tools/apple_says_stress.py).
-обедаешь 2
-обедайте 2
-обедала 2
-обедало 2
+# Words whose Apple reading is NOT taken: обедаешь, обедайте, обедала, обедало.  The voice
+# stresses them on the а (tools/apple_says_stress.py), the dictionary's е is right, and
+# they have no line here on purpose.
 
 # Words that are stressed two ways, for which the dictionary holds the rarer reading: the
 # common one is fixed here (mark the other in the text when it is meant: я по+том).

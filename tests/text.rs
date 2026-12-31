@@ -167,8 +167,10 @@ fn stress_comes_from_the_overrides_before_the_dictionary() {
     assert_eq!(said("Большие дома"), "b ^ L S y I | d ^ m a");
     assert_eq!(said("Трёхэтажный дом"), "t R O x E t @ Z n I j | d o m");
     assert_eq!(said("Четырёхэтажный дом"), "Q $ t I R O x E t @ Z n I j | d o m");
-    // four forms of обедать Apple's voice stresses on the а, where the dictionary has the е
-    assert_eq!(said("Обедаешь"), "@ B $ d a j S");
+    // обе́даешь and its three: the dictionary's е is right.  Apple's voice says обеда́ешь
+    // there and is not followed; they have no line in the overrides on purpose
+    assert_eq!(said("Обедаешь"), "^ B e d @ j S");
+    assert_eq!(said("Обедайте"), "^ B e d @ j T $");
     assert_eq!(said("Обедали"), "^ B e d @ L $");
 }
 
