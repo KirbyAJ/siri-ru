@@ -850,7 +850,9 @@ fn ru_irregular(word: &str) -> Option<&'static str> {
         "сейчас" => "C $ Q A s", // the й is not pronounced
         "здравствуйте" => "z d r A s t v J j T I",
         "здравствуй" => "z d r A s t v J j",
-        "пожалуйста" => "p ^ Z a L s t @",
+        // the уй is not pronounced, and the л stays hard: measured against Apple's own audio
+        // (the soft L was 7 units farther), the same as RU_LEXICON has it
+        "пожалуйста" => "p ^ Z a l s t @",
         "английский" => "^ n g L i s K $ j", // no й before с
         "английские" => "^ n g L i j s K i j",
         "английское" => "^ n g L i j s k o j",

@@ -184,6 +184,15 @@ fn the_words_apple_s_voice_stresses_as_the_dictionary_does_are_left_to_it() {
 }
 
 #[test]
+fn pozhaluysta_keeps_a_hard_l_and_no_uy_as_apple_s_voice_says_it() {
+    // пажа́лста: the уй is not pronounced and the л stays hard - Apple's recording is 7 units
+    // nearer the hard л than to the soft one the irregular table had.  пожалуй has its у, and
+    // matches the voice frame for frame
+    assert_eq!(said("Пожалуйста"), "p ^ Z a l s t @");
+    assert_eq!(said("Пожалуй"), "p ^ Z a l J j");
+}
+
+#[test]
 fn apple_reads_the_numbers_and_chtoby_like_this() {
     // measured against Apple's own audio: што́бы, пятьдеСЯТ with an и in the first
     // syllable, пятьсо́т, шестьсо́т
