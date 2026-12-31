@@ -14,10 +14,9 @@ fn the_overrides_are_there_and_loaded() {
 
 #[test]
 fn the_overrides_decide_before_the_dictionary() {
-    // the dictionary has стоит 0 (it costs), the overrides стоят 1 (it stands)
-    assert_eq!(lookup("стоит").map(|(stress, _)| stress), Some(1));
-    assert_eq!(lookup("обед").map(|(stress, _)| stress), Some(0));
-    assert_eq!(lookup("обедаете").map(|(stress, _)| stress), Some(2));
+    // the dictionary has времени 2 and гости 1; the overrides carry Apple's readings
+    assert_eq!(lookup("времени").map(|(stress, _)| stress), Some(0));
+    assert_eq!(lookup("гости").map(|(stress, _)| stress), Some(0));
     assert_eq!(lookup("nothing-of-the-sort-здесь"), None);
 }
 
@@ -29,9 +28,9 @@ fn the_overrides_take_the_common_reading_of_a_word_stressed_two_ways() {
     assert_eq!(lookup("гости").map(|(stress, _)| stress), Some(0));
     assert_eq!(lookup("жила").map(|(stress, _)| stress), Some(1));
     assert_eq!(lookup("личной").map(|(stress, _)| stress), Some(0));
-    // большо́й, not бо́льший
+    // большо́й, not бо́льший: больши́е as Apple's voice says it (tools/apple_says_stress.py)
     assert_eq!(lookup("большая").map(|(stress, _)| stress), Some(1));
-    assert_eq!(lookup("большие").map(|(stress, _)| stress), Some(2));
+    assert_eq!(lookup("большие").map(|(stress, _)| stress), Some(1));
     // така́я, not та́кая
     assert_eq!(lookup("такая").map(|(stress, _)| stress), Some(1));
 }

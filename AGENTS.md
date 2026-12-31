@@ -42,7 +42,8 @@ the command line, and with `--bind HOST` it is an OpenAI-compatible speech serve
                   benchmark.sh: the same table from bash); stress-ru.txt (generated, but part
                   of the repository)
     tools/        fetch-voice.sh, build-stress-dict.py, compare_wavs.py, apple_says.py,
-                  apple_says_yo.py
+                  apple_says_yo.py, apple_says_stress.py (what Apple's `say` makes of a word's
+                  stress, and of every line of stress-ru-overrides.txt)
     Makefile      make voice, make, make test, make tests, make bench, make dist-macos,
                   make dist-windows, make dist-linux (x64 and arm64, static, linked with
                   Zig's musl through cargo-zigbuild), make launchctl-* (the server as a
@@ -146,7 +147,7 @@ One word per line, the word and the number of the vowel that is stressed, counte
 
 ```
 стоит 1        стои́т
-обед 0         о́бед
+времени 0       вре́мени
 ```
 
 Capitals and any whitespace between the two will do; from `#` on a line is a comment.  A
@@ -157,6 +158,18 @@ stressed two ways can be fixed for its common reading and marked in the text for
 siri-ru "Избушка стоит"          стои́т, from the overrides file
 siri-ru "Это сто+ит денег"       сто́ит, marked in the text
 ```
+
+Every line is there for one reason: Apple's voice stresses the word otherwise than
+`stress-ru.txt` does.  `tools/apple_says_stress.py --overrides` holds each line against `say`
+(the voice's recording against our rendering of the word with each of its vowels stressed in
+turn, and against the word as the front-end says it with the overrides emptied); a line is
+dropped only when the word without it is said as the voice says it, otherwise it stays with the
+voice's stress.  That is how обед left the file: the voice says обе́д, as the dictionary does.
+`--check-file words.txt` holds a list of words against the voice as things are, after a change;
+`--yo` also tries the е as ё where the voice may read it otherwise than the front-end's rule
+(гнезда, пчелы: the voice says е).  `say` is deterministic, but the measurement is not the ear:
+a word the voice says fast (пожалуйста: «пажа́лста», 630 ms) is told from its readings by the
+durations and the frame-by-frame bands, not by the DTW alone.
 
 The file has to be there: without it siri-ru does not start.  It is looked for in the
 assets directory, like the dictionary.

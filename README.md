@@ -145,14 +145,16 @@ the word and the number of the vowel that is stressed, counted from 0:
 
 ```
 стоит 1        стои́т
-обед 0         о́бед
+времени 0       вре́мени
 ```
 
 This file is read before the dictionary. A word that is stressed two ways is fixed in it for
 its common reading, and marked in the text for the other («Это сто+ит денег»). For the 700
 most frequent such words the reading is already written down — the one Siri's own voice
 gives — so it is worth adding a word here when one of the two readings keeps coming out
-wrong.
+wrong. Every line was held against that voice with `tools/apple_says_stress.py`: a word
+belongs here only when the voice stresses it otherwise than the dictionary does (обед is
+both said обе́д by the voice and in the dictionary, so it has no line).
 
 ### е as э
 

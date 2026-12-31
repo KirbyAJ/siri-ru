@@ -11,32 +11,17 @@
 # A word is asked here before the rule that ё is always stressed: put here a word whose ё
 # is not stressed (трёхэта́жный).
 
-# обед and its verb are stressed on the second е by the dictionary; the noun is о́бед in
-# every case, the verb обеда́ть.
-обед 0
-обеда 0
-обеду 0
-обедом 0
-обеде 0
-обеды 0
-обедов 0
-обедать 2
-обедал 2
-обедала 2
-обедало 2
-обедали 2
-обедаю 2
-обедаешь 2
-обедает 2
-обедаем 2
-обедаете 2
-обедают 2
-обедай 2
-обедайте 2
-
 # стои́т (to stand).  The dictionary holds сто́ит (to cost) for this word: mark that one
 # in the text when it is meant (это сто+ит денег).
 стоит 1
+
+# обед: Apple's voice stresses its е in the noun and in most of the verb (обе́д, обе́дать),
+# as the dictionary does, so those have no line here.  Four forms of the verb it stresses on
+# the а, where the dictionary has the е (tools/apple_says_stress.py).
+обедаешь 2
+обедайте 2
+обедала 2
+обедало 2
 
 # Words that are stressed two ways, for which the dictionary holds the rarer reading: the
 # common one is fixed here (mark the other in the text when it is meant: я по+том).
@@ -50,32 +35,32 @@
 плоти 0         # пло́ти (of the flesh)
 почту 0         # по́чту (the mail), not почту́ (I shall send)
 
-# ли́чный in every form: the dictionary has лично́й there
+# ли́чный in every form: the dictionary has лично́й there.  Not лично́ю: Apple's voice says
+# that one as the dictionary does (tools/apple_says_stress.py), and it is left to it.
 личная 0
 личное 0
 личной 0
 личном 0
 личному 0
-личною 0
 личную 0
 личные 0
 личным 0
 личными 0
 личных 0
 
-# большо́й in every form the dictionary gives the reading of бо́льший
+# большо́й in every form the dictionary gives the reading of бо́льший.  Not большее and
+# большей: Apple's voice says those as the dictionary does, бо́льшее and бо́льшей.
 большая 1
 большую 1
-большие 2
+большие 1
 большим 1
-большими 2
+большими 1
 больших 1
-большее 1
-большей 1
 
-# Ё is stressed unless the word is here: the compounds of three and four
-трёхэтажный 2
-четырёхэтажный 4
+# Ё is stressed unless the word is here: the compounds of three and four, which Apple's
+# voice stresses on the э (tools/apple_says_stress.py)
+трёхэтажный 1
+четырёхэтажный 3
 такая 1         # така́я, not та́кая
 
 # а́хуе, as it is said

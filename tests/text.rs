@@ -158,13 +158,29 @@ fn digits_and_marks_are_read_as_russian() {
 
 #[test]
 fn stress_comes_from_the_overrides_before_the_dictionary() {
-    // стоит 1 in assets/stress-ru-overrides.txt; the dictionary has стоит 0
-    assert_eq!(said("Избушка стоит"), "I z b u S k @ | s t ^ i t");
+    // времени 0 in assets/stress-ru-overrides.txt; the dictionary has времени 2
+    assert_eq!(said("Времени нет"), "v R e M $ N $ | N e t");
     // a mark in the text still comes first
     assert_eq!(said("Это сто+ит"), "E t @ | s t o $ t");
-    // обед 0 and its verb come from the same file
-    assert_eq!(said("После обеда"), "p o s L $ | o B $ d @");
-    assert_eq!(said("Мы обедаем"), "m I | @ B $ d a j m");
+    // Apple's voice stresses больши́е and the compounds of three and four on the э, where the
+    // dictionary says otherwise (tools/apple_says_stress.py has the measurements)
+    assert_eq!(said("Большие дома"), "b ^ L S y I | d ^ m a");
+    assert_eq!(said("Трёхэтажный дом"), "t R O x E t @ Z n I j | d o m");
+    assert_eq!(said("Четырёхэтажный дом"), "Q $ t I R O x E t @ Z n I j | d o m");
+    // four forms of обедать Apple's voice stresses on the а, where the dictionary has the е
+    assert_eq!(said("Обедаешь"), "@ B $ d a j S");
+    assert_eq!(said("Обедали"), "^ B e d @ L $");
+}
+
+#[test]
+fn the_words_apple_s_voice_stresses_as_the_dictionary_does_are_left_to_it() {
+    // обе́д and обе́дать, лично́ю, бо́льшее and бо́льшей: Apple's voice says them as the dictionary
+    // does, and the overrides used to say о́бед, ли́чною, больше́е (tools/apple_says_stress.py)
+    assert_eq!(said("После обеда"), "p o s L $ | ^ B e d @");
+    assert_eq!(said("Мы обедаем"), "m I | ^ B e d @ j m");
+    assert_eq!(said("Личною"), "L $ Q n o Y");
+    assert_eq!(said("Большее"), "b o L S I I");
+    assert_eq!(said("Большей"), "b o L S I j");
 }
 
 #[test]
@@ -191,8 +207,9 @@ fn the_preposition_pro_loses_its_stress_like_the_others() {
 
 #[test]
 fn the_overrides_come_before_the_yo_rule() {
-    // трёхэта́жный is in stress-ru-overrides.txt, so its ё is not stressed
-    assert_eq!(said("Трёхэтажный"), "t R O x I t a Z n I j");
+    // трёхэтажный is in stress-ru-overrides.txt with the stress Apple's voice gives it (on the
+    // э), so its ё is not stressed
+    assert_eq!(said("Трёхэтажный"), "t R O x E t @ Z n I j");
     // everywhere else ё carries the stress, whatever the files say
     assert_eq!(said("Ёбаный"), "j O b @ n I j");
     assert_eq!(said("Ёлка"), "j O l k @");
